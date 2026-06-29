@@ -21,7 +21,7 @@ export class AuthService {
   ) {}
 
   async register(registerDto: RegisterDto) {
-    const { email, password } = registerDto;
+    const { email, password, firstName, lastName } = registerDto;
 
     // Check if user already exists
     const existingUsers = await this.db
@@ -44,6 +44,8 @@ export class AuthService {
       .values({
         email: email.toLowerCase(),
         passwordHash,
+        firstName,
+        lastName,
       })
       .returning();
 
@@ -85,6 +87,8 @@ export class AuthService {
       user: {
         id: user.id,
         email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
       },
     };
   }

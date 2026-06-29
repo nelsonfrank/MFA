@@ -15,6 +15,13 @@
       "when": 1782766972120,
       "tag": "0001_black_true_believers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1782768032661,
+      "tag": "0002_lively_red_ghost",
+      "breakpoints": true
     }
   ]
 }
