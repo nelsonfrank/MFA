@@ -14,6 +14,7 @@ import {
 	Trash2,
 } from "lucide-react";
 import * as React from "react";
+import { getTotpStatus, setupTotp, confirmTotp, disableTotp } from "../lib/api";
 
 export const Route = createFileRoute("/security")({
 	component: SecurityPage,
@@ -49,20 +50,10 @@ function SecurityPage() {
 		}
 
 		try {
-			const res = await fetch("http://localhost:5000/auth/totp/status", {
-				headers: {
-					Authorization: `Bearer ${token}`,
-				},
-			});
-
-			const data = await res.json();
-			if (!res.ok) {
-				throw new Error(data.message || "Failed to fetch MFA status");
-			}
-
+			const data = await getTotpStatus(token);
 			setMfaEnabled(data.enabled);
-		} catch (err: any) {
-			setError(err.message || "Connection error with secure mainframe");
+		} catch (err: unknown) {
+			setError(err instanceof Error ? err.message : "Connection error with secure mainframe");
 		} finally {
 			setLoading(false);
 		}
@@ -76,25 +67,15 @@ function SecurityPage() {
 		setError(null);
 		setActionLoading(true);
 		const token = localStorage.getItem("access_token");
+		if (!token) { navigate({ to: "/login" }); return; }
 
 		try {
-			const res = await fetch("http://localhost:5000/auth/totp/setup", {
-				method: "POST",
-				headers: {
-					Authorization: `Bearer ${token}`,
-				},
-			});
-
-			const data = await res.json();
-			if (!res.ok) {
-				throw new Error(data.message || "Failed to initialize MFA setup");
-			}
-
+			const data = await setupTotp(token);
 			setQrDataUrl(data.qrDataUrl);
 			setSecret(data.secret);
 			setPhase("setup");
-		} catch (err: any) {
-			setError(err.message || "Failed to contact verification matrix");
+		} catch (err: unknown) {
+			setError(err instanceof Error ? err.message : "Failed to contact verification matrix");
 		} finally {
 			setActionLoading(false);
 		}
@@ -107,28 +88,16 @@ function SecurityPage() {
 		setError(null);
 		setActionLoading(true);
 		const token = localStorage.getItem("access_token");
+		if (!token) { navigate({ to: "/login" }); return; }
 
 		try {
-			const res = await fetch("http://localhost:5000/auth/totp/confirm", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${token}`,
-				},
-				body: JSON.stringify({ code: totpCode }),
-			});
-
-			const data = await res.json();
-			if (!res.ok) {
-				setTotpCode("");
-				throw new Error(data.message || "Invalid configuration verification code");
-			}
-
+			const data = await confirmTotp(token, totpCode);
 			setBackupCodes(data.backupCodes);
 			setMfaEnabled(true);
 			setPhase("backup");
-		} catch (err: any) {
-			setError(err.message || "Verification sync error");
+		} catch (err: unknown) {
+			setTotpCode("");
+			setError(err instanceof Error ? err.message : "Verification sync error");
 		} finally {
 			setActionLoading(false);
 		}
@@ -141,29 +110,17 @@ function SecurityPage() {
 		setError(null);
 		setActionLoading(true);
 		const token = localStorage.getItem("access_token");
+		if (!token) { navigate({ to: "/login" }); return; }
 
 		try {
-			const res = await fetch("http://localhost:5000/auth/totp/disable", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${token}`,
-				},
-				body: JSON.stringify({ code: disableCode }),
-			});
-
-			const data = await res.json();
-			if (!res.ok) {
-				setDisableCode("");
-				throw new Error(data.message || "Failed to disable MFA");
-			}
-
+			await disableTotp(token, disableCode);
 			setMfaEnabled(false);
 			setIsDisabling(false);
 			setDisableCode("");
 			setPhase("status");
-		} catch (err: any) {
-			setError(err.message || "Disconnection verification failed");
+		} catch (err: unknown) {
+			setDisableCode("");
+			setError(err instanceof Error ? err.message : "Disconnection verification failed");
 		} finally {
 			setActionLoading(false);
 		}

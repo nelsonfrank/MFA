@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Fingerprint, ShieldAlert, Terminal, Lock, KeyRound } from "lucide-react";
 import * as React from "react";
+import { login, loginTotp, loginWithBackupCode } from "../lib/api";
 
 export const Route = createFileRoute("/login")({
 	component: Login,
@@ -29,32 +30,20 @@ function Login() {
 		setLoading(true);
 
 		try {
-			const res = await fetch("http://localhost:5000/auth/login", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify({ email, password }),
-			});
-
-			const data = await res.json();
-
-			if (!res.ok) {
-				throw new Error(data.message || "Authentication failed");
-			}
+			const data = await login(email, password);
 
 			if (data.mfaPending) {
-				setPendingToken(data.pendingToken);
+				setPendingToken(data.pendingToken!);
 				setStep("totp");
 				setError(null);
 			} else {
-				localStorage.setItem("access_token", data.access_token);
+				localStorage.setItem("access_token", data.access_token!);
 				localStorage.setItem("user", JSON.stringify(data.user));
 				window.dispatchEvent(new Event("auth-change"));
 				navigate({ to: "/" });
 			}
-		} catch (err: any) {
-			setError(err.message || "Connection error with authentication mainframe");
+		} catch (err: unknown) {
+			setError(err instanceof Error ? err.message : "Connection error with authentication mainframe");
 		} finally {
 			setLoading(false);
 		}
@@ -69,32 +58,19 @@ function Login() {
 	};
 
 	const handleTotpSubmit = async (codeToSubmit: string) => {
+		if (!pendingToken) return;
 		setError(null);
 		setLoading(true);
 
 		try {
-			const res = await fetch("http://localhost:5000/auth/login/totp", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${pendingToken}`,
-				},
-				body: JSON.stringify({ code: codeToSubmit }),
-			});
-
-			const data = await res.json();
-
-			if (!res.ok) {
-				setTotpCode(""); // Reset input on error
-				throw new Error(data.message || "Invalid MFA verification token");
-			}
-
-			localStorage.setItem("access_token", data.access_token);
+			const data = await loginTotp(pendingToken, codeToSubmit);
+			localStorage.setItem("access_token", data.access_token!);
 			localStorage.setItem("user", JSON.stringify(data.user));
 			window.dispatchEvent(new Event("auth-change"));
 			navigate({ to: "/" });
-		} catch (err: any) {
-			setError(err.message || "MFA Authentication failed");
+		} catch (err: unknown) {
+			setTotpCode("");
+			setError(err instanceof Error ? err.message : "MFA Authentication failed");
 		} finally {
 			setLoading(false);
 		}
@@ -102,32 +78,19 @@ function Login() {
 
 	const handleBackupSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
+		if (!pendingToken) return;
 		setError(null);
 		setLoading(true);
 
 		try {
-			const res = await fetch("http://localhost:5000/auth/totp/backup", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${pendingToken}`,
-				},
-				body: JSON.stringify({ code: backupCode }),
-			});
-
-			const data = await res.json();
-
-			if (!res.ok) {
-				setBackupCode(""); // Reset input on error
-				throw new Error(data.message || "Invalid backup recovery code");
-			}
-
-			localStorage.setItem("access_token", data.access_token);
+			const data = await loginWithBackupCode(pendingToken, backupCode);
+			localStorage.setItem("access_token", data.access_token!);
 			localStorage.setItem("user", JSON.stringify(data.user));
 			window.dispatchEvent(new Event("auth-change"));
 			navigate({ to: "/" });
-		} catch (err: any) {
-			setError(err.message || "Backup code authentication failed");
+		} catch (err: unknown) {
+			setBackupCode("");
+			setError(err instanceof Error ? err.message : "Backup code authentication failed");
 		} finally {
 			setLoading(false);
 		}
