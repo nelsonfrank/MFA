@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Activity, Key, Lock, Server, Unlock } from "lucide-react";
 import * as React from "react";
-import { getTotpStatus } from "../lib/api";
+import { getTotpStatus } from "@/lib/api";
 
 export const Route = createFileRoute("/dashboard")({
 	component: Dashboard,

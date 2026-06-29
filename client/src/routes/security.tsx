@@ -14,7 +14,7 @@ import {
 	Trash2,
 } from "lucide-react";
 import * as React from "react";
-import { getTotpStatus, setupTotp, confirmTotp, disableTotp } from "../lib/api";
+import { getTotpStatus, setupTotp, confirmTotp, disableTotp } from "@/lib/api";
 
 export const Route = createFileRoute("/security")({
 	component: SecurityPage,

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Fingerprint, ShieldAlert, Terminal, Lock, KeyRound } from "lucide-react";
 import * as React from "react";
-import { login, loginTotp, loginWithBackupCode } from "../lib/api";
+import { login, loginTotp, loginWithBackupCode } from "@/lib/api";
 
 export const Route = createFileRoute("/login")({
 	component: Login,
