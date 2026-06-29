@@ -22,8 +22,14 @@ export class JwtAuthGuard implements CanActivate {
     try {
       const payload =
         await this.jwtService.verifyAsync<Record<string, unknown>>(token);
+      if (payload.mfaPending === true) {
+        throw new UnauthorizedException('Multi-factor authentication required');
+      }
       (request as unknown as Record<string, unknown>)['user'] = payload;
-    } catch {
+    } catch (err) {
+      if (err instanceof UnauthorizedException) {
+        throw err;
+      }
       throw new UnauthorizedException(
         'Invalid or expired authentication token',
       );

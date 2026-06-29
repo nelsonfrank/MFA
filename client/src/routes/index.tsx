@@ -14,6 +14,23 @@ function Home() {
 		firstName: string;
 		lastName: string;
 	} | null>(null);
+	const [mfaEnabled, setMfaEnabled] = React.useState(false);
+
+	const fetchMfaStatus = React.useCallback(async (accessToken: string) => {
+		try {
+			const res = await fetch("http://localhost:5000/auth/totp/status", {
+				headers: {
+					Authorization: `Bearer ${accessToken}`,
+				},
+			});
+			const data = await res.json();
+			if (res.ok) {
+				setMfaEnabled(data.enabled);
+			}
+		} catch {
+			// Fail silently
+		}
+	}, []);
 
 	const syncAuth = React.useCallback(() => {
 		if (typeof window !== "undefined") {
@@ -29,8 +46,12 @@ function Home() {
 			} else {
 				setUser(null);
 			}
+
+			if (storedToken) {
+				fetchMfaStatus(storedToken);
+			}
 		}
-	}, []);
+	}, [fetchMfaStatus]);
 
 	React.useEffect(() => {
 		syncAuth();
@@ -89,7 +110,9 @@ function Home() {
 						</p>
 						<p>
 							ACCESS_LEVEL:{" "}
-							<span className="text-cyber-green glow-green">LEVEL_01</span>
+							<span className="text-cyber-green glow-green">
+								{mfaEnabled ? "LEVEL_02" : "LEVEL_01"}
+							</span>
 						</p>
 						<p>
 							CIPHER_SUITE: <span className="text-slate-500">AES_256_GCM</span>
@@ -107,24 +130,25 @@ function Home() {
 						</h3>
 
 						<div className="flex flex-col items-center justify-center p-8 bg-slate-950/40 rounded border border-cyber-border/50 text-center space-y-4">
-							<div className="w-16 h-16 rounded-full bg-cyber-cyan/5 border border-cyber-cyan/30 flex items-center justify-center text-cyber-cyan">
+							<div className={`w-16 h-16 rounded-full flex items-center justify-center ${mfaEnabled ? "bg-cyber-green/5 border border-cyber-green/30 text-cyber-green" : "bg-cyber-cyan/5 border border-cyber-cyan/30 text-cyber-cyan"}`}>
 								<Lock className="w-8 h-8 animate-pulse" />
 							</div>
 							<div>
 								<h4 className="font-mono-tech text-white font-bold">
-									MFA_INACTIVE
+									MFA_{mfaEnabled ? "ACTIVE" : "INACTIVE"}
 								</h4>
 								<p className="text-xs text-slate-500 max-w-sm mt-1 font-sans">
-									TOTP / Multi-factor protection is currently ready for
-									enrollment. Synchronize with your authenticator device.
+									{mfaEnabled
+										? "Multi-factor authentication is active. Your account is secured with secondary verification codes."
+										: "TOTP / Multi-factor protection is currently ready for enrollment. Synchronize with your authenticator device."}
 								</p>
 							</div>
-							<button
-								type="button"
-								className="bg-cyber-cyan/10 border border-cyber-cyan hover:bg-cyber-cyan text-cyber-cyan hover:text-cyber-bg font-bold font-mono-tech text-xs tracking-wider px-6 py-2.5 rounded transition-all cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.15)]"
+							<Link
+								to="/security"
+								className="bg-cyber-cyan/10 border border-cyber-cyan hover:bg-cyber-cyan text-cyber-cyan hover:text-cyber-bg font-bold font-mono-tech text-xs tracking-wider px-6 py-2.5 rounded transition-all cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.15)] flex items-center justify-center"
 							>
-								INITIALIZE_MFA_ENROLLMENT
-							</button>
+								{mfaEnabled ? "MANAGE_MFA_SETTINGS" : "INITIALIZE_MFA_ENROLLMENT"}
+							</Link>
 						</div>
 
 						<div className="bg-slate-950/60 rounded border border-cyber-border p-4 font-mono-tech text-[11px] text-slate-400 space-y-1">
